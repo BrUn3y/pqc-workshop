@@ -1,188 +1,265 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PQC Workshop — Post-Quantum Cryptography on Linux Servers</title>
+<meta name="description" content="A hands-on workshop on post-quantum cryptography, OpenSSH and TLS on Ubuntu and Google Colab.">
+<title>PQC Workshop · Post-quantum cryptography on Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; overflow: hidden; background: #0b1020; color: #e8ecf7; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .deck { position: relative; width: 100vw; height: 100vh; }
-  .slide { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 6vw 8vw; }
-  .slide.active { display: flex; }
-  .slide h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -0.02em; }
-  .slide h2 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 1.2rem; color: #7dd3fc; }
-  .slide p, .slide li { font-size: clamp(1.05rem, 1.9vw, 1.5rem); line-height: 1.55; color: #c9d2e8; }
-  .slide ul { margin-left: 1.4rem; display: grid; gap: 0.7rem; }
-  .slide code { background: #1a2340; color: #fbbf24; padding: 0.1em 0.35em; border-radius: 6px; font-size: 0.85em; }
-  pre { background: #111832; border: 1px solid #2a355c; border-radius: 12px; padding: 1rem 1.2rem; overflow-x: auto; margin-top: 1rem; }
-  pre code { background: none; color: #a5f3fc; padding: 0; font-size: clamp(0.85rem, 1.5vw, 1.15rem); line-height: 1.5; }
-  .kicker { color: #fbbf24; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; font-size: clamp(0.8rem, 1.4vw, 1rem); margin-bottom: 1rem; }
-  .subtitle { font-size: clamp(1.15rem, 2.4vw, 1.7rem); color: #94a3c8; margin-top: 1rem; max-width: 60ch; }
-  .accent { color: #7dd3fc; }
-  .warn { color: #f87171; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
-  .card { background: #141c38; border: 1px solid #2a355c; border-radius: 14px; padding: 1.1rem 1.2rem; }
-  .card h3 { font-size: 1.25rem; margin-bottom: 0.4rem; color: #fff; }
-  .card p { font-size: 1rem; }
-  table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: clamp(0.95rem, 1.7vw, 1.3rem); }
-  th, td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid #2a355c; }
-  th { color: #7dd3fc; }
-  .foot { position: fixed; left: 8vw; right: 8vw; bottom: 3.5vh; display: flex; justify-content: space-between; color: #64748b; font-size: 0.9rem; z-index: 10; }
-  .progress { position: fixed; left: 0; bottom: 0; height: 5px; background: #38bdf8; width: 0; z-index: 11; transition: width .3s; }
-  .hint { color: #64748b; }
-  .big { font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1.3; }
-  a { color: #7dd3fc; }
+  :root {
+    --ink: #161616;
+    --muted: #525252;
+    --paper: #f4f4f4;
+    --border: #c6c6c6;
+    --purple: #6929c4;
+    --deep: #31135e;
+    --lavender: #e8daff;
+    --mono: 'IBM Plex Mono', monospace;
+    --gutter: clamp(1.25rem, 6vw, 6.5rem);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 400 1rem/1.5 'IBM Plex Sans', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+  .masthead, .controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .65rem var(--gutter); }
+  .masthead { background: var(--ink); color: white; }
+  .masthead a { color: inherit; font-size: .875rem; }
+  .brand { font-weight: 600; }
+  .brand::before { content: ''; display: inline-block; width: .65rem; height: .65rem; margin-right: .65rem; background: #be95ff; }
+  main { overflow: auto; }
+  main:has(.cover:not([hidden])) { background: var(--deep); }
+  .slide { display: flex; flex-direction: column; justify-content: center; width: min(100%, 96rem); min-height: 100%; margin: 0 auto; padding: clamp(1.75rem, 5vh, 4rem) var(--gutter); }
+  .slide[hidden] { display: none; }
+  .cover { color: white; }
+  .eyebrow { margin: 0 0 1rem; color: var(--purple); font: 500 .8rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .cover .eyebrow, .cover .detail { color: var(--lavender); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.55rem, 7.7vw, 7.4rem); font-weight: 400; line-height: .99; letter-spacing: -.05em; }
+  h1 span { color: #d4bbff; }
+  h2 { max-width: 24ch; font-size: clamp(2.15rem, 5.1vw, 4.85rem); font-weight: 400; line-height: 1.05; letter-spacing: -.04em; }
+  h3 { font-size: clamp(1.15rem, 1.8vw, 1.55rem); font-weight: 600; line-height: 1.2; }
+  p, li, table { font-size: clamp(1rem, 1.65vw, 1.35rem); }
+  .lead { margin: 1.15rem 0 0; max-width: 60ch; font-size: clamp(1.2rem, 2.15vw, 1.8rem); line-height: 1.36; }
+  .detail { max-width: 76ch; margin-top: 1.15rem; color: var(--muted); }
+  .credit { margin-top: 1.6rem; }
+  a { color: var(--purple); text-underline-offset: .18em; }
+  .list { max-width: 70ch; margin: 1.35rem 0 0; padding-left: 1.25rem; }
+  .list li + li { margin-top: .55rem; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 2rem; max-width: 72rem; margin-top: 2rem; }
+  .steps > div { border-top: 2px solid var(--purple); padding-top: .75rem; }
+  .steps p { margin-top: .45rem; }
+  .table { max-width: 67rem; margin-top: 1.45rem; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 600; }
+  code { font-family: var(--mono); font-size: .85em; overflow-wrap: anywhere; }
+  pre { max-width: 70rem; margin: 1.25rem 0 0; padding: .85rem 1rem; border-left: .25rem solid #b286fc; color: white; background: var(--ink); white-space: pre-wrap; line-height: 1.6; }
+  pre code { font-size: clamp(.78rem, 1.4vw, 1.1rem); }
+  .links { display: flex; flex-wrap: wrap; gap: .7rem 1.3rem; margin-top: 1.35rem; }
+  .links a { font-weight: 600; }
+  .controls { border-top: 1px solid var(--border); background: white; }
+  .count { color: var(--muted); font: 400 .8rem/1.4 var(--mono); }
+  .buttons { display: flex; gap: .5rem; }
+  button { min-height: 2.5rem; padding: .35rem .7rem; border: 1px solid var(--border); color: var(--ink); background: white; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--lavender); }
+  button:disabled { color: #6f6f6f; cursor: default; }
+  :focus-visible { outline: 2px solid #8a3ffc; outline-offset: 2px; }
+  .progress { position: fixed; bottom: 0; left: 0; width: var(--progress, 0%); height: 4px; background: var(--purple); }
+  @media (max-width: 42rem) {
+    .steps { grid-template-columns: 1fr; gap: .75rem; margin-top: 1.25rem; }
+    .controls .hint { display: none; }
+    th, td { padding: .45rem; }
+  }
+  @media print {
+    @page { size: landscape; margin: 0; }
+    .shell { display: block; height: auto; }
+    .masthead, .controls, .progress { display: none; }
+    main { overflow: visible; }
+    .slide, .slide[hidden] { display: flex; min-height: 100vh; break-after: page; }
+    .slide:last-child { break-after: auto; }
+    .cover { color: white; background: var(--deep); }
+    body { print-color-adjust: exact; }
+  }
 </style>
 </head>
 <body>
-<div class="deck">
+<div class="shell">
+  <header class="masthead"><span class="brand">PQC Workshop</span><a href="https://github.com/BrUn3y/pqc-workshop">Workshop source ↗</a></header>
+  <main aria-label="Workshop slides">
+    <section class="slide cover" id="intro" aria-labelledby="intro-title">
+      <p class="eyebrow">Hands-on workshop / BrUn3y</p>
+      <h1 id="intro-title">Post-quantum<br>cryptography<br><span>on Linux servers</span></h1>
+      <p class="lead">Verify hybrid SSH and TLS on Ubuntu, or run the TLS lab in Google Colab.</p>
+      <p class="detail credit">Qiskit-inspired design · Independent workshop · No quantum hardware required</p>
+    </section>
 
-  <section class="slide active">
-    <div class="kicker">PQC Workshop</div>
-    <h1>Post-Quantum<br>Cryptography<br><span class="accent">on Linux Servers</span></h1>
-    <p class="subtitle">What PQC is, why it matters now, and how to start using it on real servers — before quantum computers arrive.</p>
-    <p class="subtitle" style="margin-top:2rem">BrUn3y &middot; github.com/BrUn3y/pqc-workshop</p>
-  </section>
+    <section class="slide" id="agenda" aria-labelledby="agenda-title" hidden>
+      <p class="eyebrow">01 / Agenda</p>
+      <h2 id="agenda-title">What you’ll do</h2>
+      <div class="steps">
+        <div><h3>Understand the risk</h3><p>See what changes for public-key cryptography and why confidentiality matters now.</p></div>
+        <div><h3>Read the standards</h3><p>Distinguish ML-KEM key establishment from ML-DSA and SLH-DSA signatures.</p></div>
+        <div><h3>Verify a handshake</h3><p>Observe the negotiated hybrid algorithms and inventory what your tools support.</p></div>
+      </div>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">Agenda</div>
-    <h2>What we will cover</h2>
-    <ul>
-      <li>The quantum threat to today's cryptography</li>
-      <li>What PQC is — and what it is not</li>
-      <li>The NIST standards: ML-KEM, ML-DSA, SLH-DSA</li>
-      <li>Hybrid cryptography</li>
-      <li>PQC on Linux: SSH, TLS, VPNs</li>
-      <li>A practical migration roadmap</li>
-    </ul>
-  </section>
+    <section class="slide" id="risk" aria-labelledby="risk-title" hidden>
+      <p class="eyebrow">02 / The quantum threat</p>
+      <h2 id="risk-title">Which cryptography is at risk?</h2>
+      <p class="lead">A sufficiently powerful, fault-tolerant quantum computer running Shor’s algorithm could break RSA and elliptic-curve schemes such as ECDH, ECDSA and EdDSA.</p>
+      <p class="detail">Grover’s algorithm gives a quadratic speedup for idealized brute-force search. That is not the same kind of break for AES or SHA-256; the impact depends on parameters and the attack.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">The problem</div>
-    <h2>Today's public-key crypto <span class="warn">will break</span></h2>
-    <p class="big">RSA, ECDSA, ECDH, and EdDSA rely on factorization and discrete logarithms.</p>
-    <p style="margin-top:1rem">A cryptographically relevant quantum computer running <strong>Shor's algorithm</strong> could break them. Symmetric crypto (AES) and hashes (SHA-256) are far less affected — Grover's algorithm only halves their effective strength.</p>
-  </section>
+    <section class="slide" id="confidentiality" aria-labelledby="confidentiality-title" hidden>
+      <p class="eyebrow">03 / Confidentiality</p>
+      <h2 id="confidentiality-title">Harvest now, decrypt later</h2>
+      <div class="steps">
+        <div><h3>Capture today</h3><p>Record encrypted traffic and its handshake.</p></div>
+        <div><h3>Attempt to decrypt later</h3><p>If the recorded key exchange can be broken, its session keys may be recovered.</p></div>
+        <div><h3>Prioritize long-lived data</h3><p>Start with systems carrying data that must stay secret for years.</p></div>
+      </div>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">Why now?</div>
-    <h2>Harvest now, decrypt later</h2>
-    <div class="grid">
-      <div class="card"><h3>Today</h3><p>Attackers record encrypted traffic, backups, and credentials.</p></div>
-      <div class="card"><h3>Later</h3><p>A quantum computer decrypts what was captured years earlier.</p></div>
-      <div class="card"><h3>At risk</h3><p>Health records, secrets, source code, and anything with a long secrecy lifetime.</p></div>
-    </div>
-    <p style="margin-top:1.2rem">Migration takes years. Starting after quantum computers arrive is too late.</p>
-  </section>
+    <section class="slide" id="standards" aria-labelledby="standards-title" hidden>
+      <p class="eyebrow">04 / NIST standards</p>
+      <h2 id="standards-title">Three algorithms, two jobs</h2>
+      <div class="table">
+        <table aria-label="NIST post-quantum standards published in 2024">
+          <thead><tr><th scope="col">Standard</th><th scope="col">Algorithm</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a></td><td>ML-KEM</td><td>Establish a shared secret</td></tr>
+            <tr><td><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a></td><td>ML-DSA</td><td>Lattice-based signatures</td></tr>
+            <tr><td><a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a></td><td>SLH-DSA</td><td>Stateless hash-based signatures</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="detail">Published in 2024. PQC runs on classical hardware; it is not quantum key distribution.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">Definition</div>
-    <h2>What is PQC?</h2>
-    <p class="big">Cryptography designed to stay secure against <span class="accent">both</span> classical and quantum computers.</p>
-    <ul style="margin-top:1.2rem">
-      <li>It runs on <strong>classical hardware</strong> — no quantum computer needed.</li>
-      <li>It is <strong>not</strong> quantum cryptography or QKD.</li>
-      <li>It replaces vulnerable public-key algorithms, not AES or SHA-256.</li>
-    </ul>
-  </section>
+    <section class="slide" id="hybrid" aria-labelledby="hybrid-title" hidden>
+      <p class="eyebrow">05 / Migration strategy</p>
+      <h2 id="hybrid-title">What makes key exchange hybrid?</h2>
+      <p class="lead">Combine X25519 and ML-KEM-768. With a properly designed protocol, key establishment can remain secure if one component is broken.</p>
+      <ul class="list">
+        <li><strong>SSH:</strong> <code>mlkem768x25519-sha256</code></li>
+        <li><strong>TLS 1.3:</strong> <code>X25519MLKEM768</code></li>
+      </ul>
+      <p class="detail">Key exchange and authentication are separate. Both labs still use classical Ed25519 signatures.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">The standards</div>
-    <h2>NIST standardized PQC in 2024</h2>
-    <table>
-      <tr><th>Standard</th><th>Algorithm</th><th>Use</th><th>Based on</th></tr>
-      <tr><td>FIPS 203</td><td>ML-KEM (Kyber)</td><td>Key encapsulation</td><td>Module lattices</td></tr>
-      <tr><td>FIPS 204</td><td>ML-DSA (Dilithium)</td><td>Signatures</td><td>Module lattices</td></tr>
-      <tr><td>FIPS 205</td><td>SLH-DSA (SPHINCS+)</td><td>Signatures</td><td>Hash functions</td></tr>
-    </table>
-    <p style="margin-top:1rem">Also in play: LMS/XMSS for stateful hash-based signatures, and Classic McEliece for specific KEM use cases.</p>
-  </section>
+    <section class="slide" id="ssh" aria-labelledby="ssh-title" hidden>
+      <p class="eyebrow">06 / Ubuntu lab</p>
+      <h2 id="ssh-title">Verify hybrid SSH</h2>
+      <p class="lead">Start an isolated loopback <code>sshd</code> on Ubuntu Server 26.04 LTS. Leave the system SSH service untouched.</p>
+      <pre><code>bash labs/01-ssh-hybrid-kex/run.sh
 
-  <section class="slide">
-    <div class="kicker">Migration strategy</div>
-    <h2>Hybrid cryptography</h2>
-    <p class="big">Combine a classical algorithm with a PQC algorithm — secure as long as <span class="accent">at least one</span> holds.</p>
-    <ul style="margin-top:1.2rem">
-      <li><strong>SSH:</strong> <code>sntrup761x25519-sha512</code> — NTRU Prime + X25519</li>
-      <li><strong>TLS:</strong> X25519 + ML-KEM-768</li>
-      <li>Protects against both a flaw in a new PQC algorithm and a quantum break of the classical one.</li>
-    </ul>
-  </section>
+kex: algorithm: mlkem768x25519-sha256
+kex: host key algorithm: ssh-ed25519</code></pre>
+      <p class="detail"><code>ssh -Q kex</code> lists client capabilities. The verbose connection log shows what the peers negotiated.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">On Linux — 1</div>
-    <h2>SSH: the first practical step</h2>
-    <p>OpenSSH 9.0+ supports hybrid key exchange, and it is the default in recent releases.</p>
-    <pre><code># What does your server support?
-ssh -Q kex | grep -i -E "sntrup|mlkem|kem"
+    <section class="slide" id="kem" aria-labelledby="kem-title" hidden>
+      <p class="eyebrow">07 / Ubuntu + Colab lab</p>
+      <h2 id="kem-title">Establish a secret with ML-KEM</h2>
+      <p class="lead">Encapsulate with the recipient’s public key, then decapsulate the ciphertext with the recipient’s private key.</p>
+      <pre><code>bash labs/02-openssl-ml-kem/run.sh kem
 
-# Force a hybrid key exchange
-ssh -o KexAlgorithms=sntrup761x25519-sha512@openssh.com user@server</code></pre>
-    <p style="margin-top:1rem">Key exchange is the practical first step — PQC signatures for SSH authentication are still being deployed.</p>
-  </section>
+ML-KEM-768: encapsulated and decapsulated secrets match (32 bytes).</code></pre>
+      <p class="detail">The script compares both secrets without printing them. A KEM does not encrypt an arbitrary message.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">On Linux — 2</div>
-    <h2>TLS and OpenSSL</h2>
-    <p>OpenSSL 3.5+ includes ML-KEM, ML-DSA, and SLH-DSA. For older versions, use the Open Quantum Safe <code>oqs-provider</code>.</p>
-    <pre><code>openssl list -kem-algorithms | grep -i ml-kem
-openssl list -signature-algorithms | grep -i ml-dsa</code></pre>
-    <p style="margin-top:1rem">Configure nginx, Apache, or HAProxy to prefer a hybrid group such as <code>X25519MLKEM768</code>, then test with a supporting client.</p>
-  </section>
+    <section class="slide" id="tls" aria-labelledby="tls-title" hidden>
+      <p class="eyebrow">08 / Ubuntu + Colab lab</p>
+      <h2 id="tls-title">Verify hybrid TLS 1.3</h2>
+      <p class="lead">Run OpenSSL 3.5 or newer on both sides of a temporary localhost connection.</p>
+      <pre><code>bash labs/02-openssl-ml-kem/run.sh tls
 
-  <section class="slide">
-    <div class="kicker">On Linux — 3</div>
-    <h2>Everything else: inventory first</h2>
-    <ul>
-      <li><strong>VPNs:</strong> WireGuard is not PQC yet; strongSwan supports ML-KEM via the OQS plugin.</li>
-      <li><strong>Certificates:</strong> PQC keys and signatures are larger — test DNS, handshake, and size limits.</li>
-      <li><strong>Inventory:</strong> TLS certs, SSH host keys, VPN endpoints, code signing, and long-lived backups.</li>
-      <li>Prioritize externally reachable services and long-lived secrets.</li>
-    </ul>
-  </section>
+Protocol version: TLSv1.3
+Verification: OK
+Negotiated TLS1.3 group: X25519MLKEM768</code></pre>
+      <p class="detail">The client validates the demo certificate. Check the negotiated group separately from the certificate’s signature.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">Roadmap</div>
-    <h2>Migration in three phases</h2>
-    <div class="grid">
-      <div class="card"><h3>Now</h3><p>Inventory crypto usage. Enable hybrid SSH key exchange. Track OpenSSL and distro support.</p></div>
-      <div class="card"><h3>Next</h3><p>Hybrid TLS on public services. Test PQC certificates in staging. Update libraries.</p></div>
-      <div class="card"><h3>Later</h3><p>Retire classical-only key exchange where possible. Rotate long-lived keys to PQC or hybrid.</p></div>
-    </div>
-  </section>
+    <section class="slide" id="tracks" aria-labelledby="tracks-title" hidden>
+      <p class="eyebrow">09 / Run the workshop</p>
+      <h2 id="tracks-title">Choose your lab environment</h2>
+      <div class="table">
+        <table aria-label="Workshop environments and supported exercises">
+          <thead><tr><th scope="col">Environment</th><th scope="col">Exercises</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu Server 26.04 LTS ↗</a></td><td>SSH, ML-KEM, hybrid TLS and inventory</td></tr>
+            <tr><td><a href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">Google Colab ↗</a></td><td>ML-KEM, hybrid TLS and inventory on a CPU runtime</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="detail">Colab is temporary. The notebook does not run <code>sshd</code> or expose a public service.</p>
+    </section>
 
-  <section class="slide">
-    <div class="kicker">Takeaways</div>
-    <h2>Key takeaways</h2>
-    <ul>
-      <li>Quantum computers threaten RSA and ECC — not AES or SHA-256.</li>
-      <li>Harvest-now-decrypt-later means the risk starts today.</li>
-      <li>NIST standards exist: ML-KEM, ML-DSA, SLH-DSA.</li>
-      <li>Start hybrid: SSH first, then TLS.</li>
-      <li>Inventory, test, then migrate — don't wait.</li>
-    </ul>
-    <p style="margin-top:1.5rem">Full notes and labs: <a href="https://github.com/BrUn3y/pqc-workshop">github.com/BrUn3y/pqc-workshop</a></p>
-  </section>
+    <section class="slide" id="inventory" aria-labelledby="inventory-title" hidden>
+      <p class="eyebrow">10 / Migration checklist</p>
+      <h2 id="inventory-title">Inventory before you migrate</h2>
+      <pre><code>bash labs/03-inventory/run.sh</code></pre>
+      <ul class="list">
+        <li>Record TLS terminators, SSH server policy, VPN/IKE proposals, signing keys and backups.</li>
+        <li>Distinguish available algorithms from enabled policies and actual handshakes.</li>
+        <li>Test hybrid key exchange in staging; plan signature migration separately.</li>
+      </ul>
+    </section>
 
+    <section class="slide" id="takeaways" aria-labelledby="takeaways-title" hidden>
+      <p class="eyebrow">11 / Takeaways</p>
+      <h2 id="takeaways-title">Verify what your peers negotiate</h2>
+      <p class="lead">An installed algorithm isn’t proof of protection. Verify the negotiated key exchange and record how the peers authenticate.</p>
+      <div class="links">
+        <a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu guide ↗</a>
+        <a href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">Open in Colab ↗</a>
+        <a href="https://github.com/BrUn3y/pqc-workshop#references">Technical references ↗</a>
+      </div>
+    </section>
+  </main>
+  <nav class="controls" aria-label="Slide navigation">
+    <span class="count"><span id="count" aria-live="polite"></span><span class="hint"> · ← → to navigate</span></span>
+    <span class="buttons"><button type="button" id="previous">← Previous</button><button type="button" id="next">Next →</button></span>
+  </nav>
 </div>
-<div class="foot"><span>PQC Workshop — BrUn3y</span><span><span id="num">1</span> / 12 &nbsp;·&nbsp; <span class="hint">← → to navigate</span></span></div>
-<div class="progress" id="bar"></div>
+<div class="progress" aria-hidden="true"></div>
 <script>
-  const slides = [...document.querySelectorAll('.slide')];
-  let i = 0;
-  function show(n) {
-    i = Math.max(0, Math.min(slides.length - 1, n));
-    slides.forEach((s, k) => s.classList.toggle('active', k === i));
-    document.getElementById('num').textContent = i + 1;
-    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+  const stage = document.querySelector('main');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const previous = document.getElementById('previous');
+  const next = document.getElementById('next');
+  const count = document.getElementById('count');
+  let current = 0;
+
+  function showFromHash() {
+    current = Math.max(0, slides.findIndex(slide => `#${slide.id}` === location.hash));
+    slides.forEach((slide, index) => { slide.hidden = index !== current; });
+    stage.scrollTop = 0;
+    count.textContent = `${current + 1} / ${slides.length}`;
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    document.documentElement.style.setProperty('--progress', `${(current + 1) / slides.length * 100}%`);
   }
-  document.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === ' ') show(i + 1);
-    if (e.key === 'ArrowLeft') show(i - 1);
+
+  function navigate(index) {
+    if (index < 0 || index >= slides.length || index === current) return;
+    location.hash = slides[index].id;
+    showFromHash();
+  }
+
+  previous.addEventListener('click', () => navigate(current - 1));
+  next.addEventListener('click', () => navigate(current + 1));
+  window.addEventListener('hashchange', showFromHash);
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const destinations = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: slides.length - 1 };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    navigate(destinations[event.key]);
   });
-  document.addEventListener('click', () => show(i + 1));
-  show(0);
+  showFromHash();
 </script>
 </body>
 </html>

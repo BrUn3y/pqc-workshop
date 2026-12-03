@@ -1,121 +1,56 @@
 # PQC Workshop
 
-What post-quantum cryptography (PQC) is, and how to apply it on Linux servers.
+Learn what post-quantum cryptography (PQC) protects, then verify hybrid SSH and TLS on Linux. The [slide deck](https://brun3y.github.io/pqc-workshop/) uses a Qiskit-inspired visual style; the workshop itself runs on classical hardware and does not use Qiskit or require a quantum computer.
 
-## What is PQC?
+| Track | What you can run |
+| --- | --- |
+| [Ubuntu Server](#ubuntu-server-track) | Hybrid OpenSSH, standalone ML-KEM, hybrid TLS 1.3 and read-only inventory |
+| [Open in Google Colab](https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb) | Standalone ML-KEM, hybrid TLS on loopback and read-only inventory; no SSH server |
 
-Post-quantum cryptography is cryptography designed to remain secure against both classical computers and cryptographically relevant quantum computers.
+## What PQC protects
 
-Today's widely used public-key algorithms — RSA, ECDSA, ECDH, and EdDSA — rely on integer factorization and discrete logarithms. A sufficiently powerful quantum computer running Shor's algorithm could break them. Symmetric cryptography (AES) and hash functions (SHA-256) are much less affected: Grover's algorithm only halves their effective security, which can be compensated for with larger keys and outputs.
+- A sufficiently powerful, fault-tolerant quantum computer running Shor’s algorithm could break RSA and elliptic-curve public-key schemes such as ECDH, ECDSA and EdDSA. Grover’s algorithm gives a quadratic speedup for idealized brute-force search; it does not break symmetric encryption and hashes the way Shor breaks RSA and ECC. The practical impact and security margin depend on parameters and the attack model.
+- **Harvest now, decrypt later:** someone can record encrypted traffic today and try to recover session keys in the future. Prioritize data that must remain confidential for years. Key exchange protects session confidentiality; signatures authenticate peers or data. Plan both migrations, even if you start with key exchange.
+- A properly designed hybrid key exchange combines classical and post-quantum secrets to preserve key-establishment security if one component fails under the protocol’s assumptions. The resulting connection can still authenticate with classical signatures, as both workshop demos do.
 
-PQC does **not** mean quantum cryptography. It runs on classical hardware and protects classical systems against future quantum attacks.
+| NIST standard (2024) | Algorithm | Purpose |
+| --- | --- | --- |
+| [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-KEM, derived from Kyber | Key encapsulation: establish a shared secret |
+| [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA, derived from Dilithium | Digital signatures |
+| [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA, derived from SPHINCS+ | Stateless hash-based digital signatures |
 
-### Why it matters now: harvest now, decrypt later
+## Ubuntu Server track
 
-An attacker can record encrypted traffic today and decrypt it years later, once a quantum computer is available. Data with a long secrecy lifetime — health records, state secrets, credentials, source code, and backups — is already at risk. That is why migration should start before quantum computers arrive, not after.
-
-## The NIST standards
-
-NIST standardized the first PQC algorithms in 2024:
-
-| Standard | Algorithm | Use | Based on |
-| --- | --- | --- | --- |
-| FIPS 203 | ML-KEM (formerly Kyber) | Key encapsulation / key exchange | Module lattices |
-| FIPS 204 | ML-DSA (formerly Dilithium) | Digital signatures | Module lattices |
-| FIPS 205 | SLH-DSA (formerly SPHINCS+) | Digital signatures | Hash functions |
-
-Other algorithms, such as the stateful hash-based signature scheme LMS/XMSS and the code-based KEM Classic McEliece, are standardized or in progress for specific use cases.
-
-## Hybrid cryptography
-
-During migration, the recommended approach is **hybrid**: combine a classical algorithm with a PQC algorithm, so the result is secure as long as at least one of them holds.
-
-Examples:
-
-- SSH: `sntrup761x25519-sha512` (Streamlined NTRU Prime + X25519)
-- TLS: X25519 + ML-KEM-768
-- VPNs: classical key exchange + ML-KEM
-
-Hybrid modes protect against both a flaw in a new PQC algorithm and a future quantum break of the classical one.
-
-## PQC on Linux servers
-
-### 1. SSH
-
-OpenSSH 9.0 and later support the hybrid key exchange `sntrup761x25519-sha512@openssh.com`, and it is the default in recent releases.
-
-Check what your server supports:
+Use a disposable [Ubuntu Server 26.04 LTS](https://ubuntu.com/download/server) VM or an Ubuntu 26.04 lab machine with `sudo`. Run these commands in its terminal; no new inbound firewall rules, public IP or port forwarding are required. Do not run the exercises on a production host. The labs do not edit `/etc/ssh`, restart the system SSH service or change the system trust store.
 
 ```bash
-ssh -Q kex | grep -i -E "sntrup|mlkem|kem"
+sudo apt update
+sudo apt install -y git openssh-client openssh-server openssl
+git clone https://github.com/BrUn3y/pqc-workshop.git
+cd pqc-workshop
+
+bash labs/01-ssh-hybrid-kex/run.sh
+bash labs/02-openssl-ml-kem/run.sh
+bash labs/03-inventory/run.sh
 ```
 
-Force a PQC hybrid key exchange for a connection:
+1. **SSH:** starts a separate, temporary `sshd` at `127.0.0.1:22222` with fresh Ed25519 keys; if the port is busy, run with `SSH_PORT=22223`. OpenSSH 9.0 made a `sntrup761` + X25519 hybrid the default at the time; 9.9 added `mlkem768x25519-sha256`, which became the default in 10.0. `ssh -Q kex` lists algorithms supported by the **client**. Look for `kex: algorithm: mlkem768x25519-sha256` in the actual connection, separately from `kex: host key algorithm: ssh-ed25519`.
+2. **OpenSSL:** OpenSSL 3.5+ includes ML-KEM, ML-DSA and SLH-DSA. The standalone KEM exercise verifies that encapsulation and decapsulation produce the same 32-byte secret without printing it. The loopback TLS 1.3 exercise checks certificate verification and `Negotiated TLS1.3 group: X25519MLKEM768`; its temporary Ed25519 certificate is trusted only by the demo client. Pass `kem` or `tls` to run just one half.
+3. **Inventory:** the script lists local CLI capabilities, not the effective policy or negotiated algorithms of deployed services. On an authorized server, check `sudo sshd -T` for effective SSH settings (use `-C` if `Match` rules apply). Record each TLS terminator and certificate key type, then verify groups with representative clients. Review VPN/IKE proposals, signing keys and backups separately.
 
-```bash
-ssh -o KexAlgorithms=sntrup761x25519-sha512@openssh.com user@server
-```
+## Google Colab track
 
-On the server, in `/etc/ssh/sshd_config`, prefer hybrid key exchange algorithms and restart `sshd`:
+Open the [notebook](https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb) and run the cells top to bottom on a **CPU runtime**. It uses the same KEM, TLS and inventory scripts as the Ubuntu track. If system OpenSSL lacks the required features, the notebook builds a pinned, checksum-verified OpenSSL release in a temporary directory. It neither replaces system OpenSSL nor exposes a port outside the runtime. Colab is an ephemeral notebook environment, not a persistent Ubuntu Server or an SSH host; use the Ubuntu track for that.
 
-```bash
-sudo systemctl restart sshd
-```
+## Migration checklist
 
-Note: SSH host and user keys (Ed25519, ECDSA, RSA) are signatures, not key exchange. PQC signatures for SSH authentication are still being standardized and deployed, so key exchange is the practical first step.
-
-### 2. TLS and OpenSSL
-
-OpenSSL 3.5 and later include ML-KEM, ML-DSA, and SLH-DSA. Check support:
-
-```bash
-openssl list -kem-algorithms | grep -i ml-kem
-openssl list -signature-algorithms | grep -i ml-dsa
-```
-
-For older OpenSSL versions, the [Open Quantum Safe](https://openquantumsafe.org/) `oqs-provider` adds PQC algorithms to OpenSSL 3.x.
-
-To offer a hybrid TLS key exchange, configure your TLS stack (for example, nginx, Apache, or HAProxy with OpenSSL 3.5+) to prefer an `X25519MLKEM768` group, and test it with a client that supports it.
-
-### 3. VPNs and other services
-
-- **WireGuard:** the protocol itself is not PQC yet, but pre-shared keys and hybrid key exchange are being added in implementations. Check your distribution's WireGuard version before relying on it.
-- **IPsec (strongSwan):** supports ML-KEM through the OQS plugin in recent versions.
-- **DNS, email, and certificates:** PQC support depends on the software stack. Larger keys and signatures affect certificate size, DNS response size, and handshake performance, so test before rolling out widely.
-
-### 4. Inventory first
-
-Before changing anything, inventory where public-key cryptography is used:
-
-1. TLS certificates and their key types
-2. SSH host keys and allowed key exchange algorithms
-3. VPN endpoints
-4. Code signing and package signing keys
-5. Long-lived encrypted backups and data
-
-Prioritize systems that protect long-lived secrets and externally reachable services.
-
-## Workshop labs
-
-- `labs/01-ssh-hybrid-kex/` — enable and verify hybrid key exchange in OpenSSH
-- `labs/02-openssl-ml-kem/` — generate ML-KEM keys and test a hybrid TLS handshake
-- `labs/03-inventory/` — inventory cryptography usage on a Linux server
-
-## Roadmap
-
-- [ ] SSH hybrid key exchange lab
-- [ ] OpenSSL / TLS hybrid lab
-- [ ] Inventory script
-- [ ] Migration checklist for production servers
+- Inventory first. Prioritize externally reachable services and workloads with long confidentiality requirements.
+- Test hybrid key exchange in staging. Verify what clients actually negotiate and measure compatibility, handshake size and latency before rollout.
+- Track signature and certificate migration separately. Do not assume the OpenSSL CLI reflects the library or provider linked by nginx, Apache, HAProxy or a VPN.
 
 ## References
 
-- NIST PQC standardization: <https://csrc.nist.gov/projects/post-quantum-cryptography>
-- FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA)
-- Open Quantum Safe project: <https://openquantumsafe.org/>
-- OpenSSH release notes: <https://www.openssh.com/releasenotes.html>
-- OpenSSL 3.5 release notes: <https://www.openssl.org/blog/blog/2025/04/08/openssl-3.5/>
-
-## License
-
-To be decided.
+- [NIST PQC project](https://csrc.nist.gov/projects/post-quantum-cryptography) and [PQC FAQs](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)
+- [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html) and [release notes](https://www.openssh.org/releasenotes.html)
+- [OpenSSL 3.5 key encapsulation CLI](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/) and [TLS group configuration](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/)
+- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html)
