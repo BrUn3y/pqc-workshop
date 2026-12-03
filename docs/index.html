@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Workshop — Post-Quantum Cryptography on Linux Servers</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0b1020; color: #e8ecf7; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 6vw 8vw; }
+  .slide.active { display: flex; }
+  .slide h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -0.02em; }
+  .slide h2 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 1.2rem; color: #7dd3fc; }
+  .slide p, .slide li { font-size: clamp(1.05rem, 1.9vw, 1.5rem); line-height: 1.55; color: #c9d2e8; }
+  .slide ul { margin-left: 1.4rem; display: grid; gap: 0.7rem; }
+  .slide code { background: #1a2340; color: #fbbf24; padding: 0.1em 0.35em; border-radius: 6px; font-size: 0.85em; }
+  pre { background: #111832; border: 1px solid #2a355c; border-radius: 12px; padding: 1rem 1.2rem; overflow-x: auto; margin-top: 1rem; }
+  pre code { background: none; color: #a5f3fc; padding: 0; font-size: clamp(0.85rem, 1.5vw, 1.15rem); line-height: 1.5; }
+  .kicker { color: #fbbf24; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; font-size: clamp(0.8rem, 1.4vw, 1rem); margin-bottom: 1rem; }
+  .subtitle { font-size: clamp(1.15rem, 2.4vw, 1.7rem); color: #94a3c8; margin-top: 1rem; max-width: 60ch; }
+  .accent { color: #7dd3fc; }
+  .warn { color: #f87171; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .card { background: #141c38; border: 1px solid #2a355c; border-radius: 14px; padding: 1.1rem 1.2rem; }
+  .card h3 { font-size: 1.25rem; margin-bottom: 0.4rem; color: #fff; }
+  .card p { font-size: 1rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: clamp(0.95rem, 1.7vw, 1.3rem); }
+  th, td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid #2a355c; }
+  th { color: #7dd3fc; }
+  .foot { position: fixed; left: 8vw; right: 8vw; bottom: 3.5vh; display: flex; justify-content: space-between; color: #64748b; font-size: 0.9rem; z-index: 10; }
+  .progress { position: fixed; left: 0; bottom: 0; height: 5px; background: #38bdf8; width: 0; z-index: 11; transition: width .3s; }
+  .hint { color: #64748b; }
+  .big { font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1.3; }
+  a { color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <section class="slide active">
+    <div class="kicker">PQC Workshop</div>
+    <h1>Post-Quantum<br>Cryptography<br><span class="accent">on Linux Servers</span></h1>
+    <p class="subtitle">What PQC is, why it matters now, and how to start using it on real servers — before quantum computers arrive.</p>
+    <p class="subtitle" style="margin-top:2rem">BrUn3y &middot; github.com/BrUn3y/pqc-workshop</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Agenda</div>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>The quantum threat to today's cryptography</li>
+      <li>What PQC is — and what it is not</li>
+      <li>The NIST standards: ML-KEM, ML-DSA, SLH-DSA</li>
+      <li>Hybrid cryptography</li>
+      <li>PQC on Linux: SSH, TLS, VPNs</li>
+      <li>A practical migration roadmap</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">The problem</div>
+    <h2>Today's public-key crypto <span class="warn">will break</span></h2>
+    <p class="big">RSA, ECDSA, ECDH, and EdDSA rely on factorization and discrete logarithms.</p>
+    <p style="margin-top:1rem">A cryptographically relevant quantum computer running <strong>Shor's algorithm</strong> could break them. Symmetric crypto (AES) and hashes (SHA-256) are far less affected — Grover's algorithm only halves their effective strength.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Why now?</div>
+    <h2>Harvest now, decrypt later</h2>
+    <div class="grid">
+      <div class="card"><h3>Today</h3><p>Attackers record encrypted traffic, backups, and credentials.</p></div>
+      <div class="card"><h3>Later</h3><p>A quantum computer decrypts what was captured years earlier.</p></div>
+      <div class="card"><h3>At risk</h3><p>Health records, secrets, source code, and anything with a long secrecy lifetime.</p></div>
+    </div>
+    <p style="margin-top:1.2rem">Migration takes years. Starting after quantum computers arrive is too late.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Definition</div>
+    <h2>What is PQC?</h2>
+    <p class="big">Cryptography designed to stay secure against <span class="accent">both</span> classical and quantum computers.</p>
+    <ul style="margin-top:1.2rem">
+      <li>It runs on <strong>classical hardware</strong> — no quantum computer needed.</li>
+      <li>It is <strong>not</strong> quantum cryptography or QKD.</li>
+      <li>It replaces vulnerable public-key algorithms, not AES or SHA-256.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">The standards</div>
+    <h2>NIST standardized PQC in 2024</h2>
+    <table>
+      <tr><th>Standard</th><th>Algorithm</th><th>Use</th><th>Based on</th></tr>
+      <tr><td>FIPS 203</td><td>ML-KEM (Kyber)</td><td>Key encapsulation</td><td>Module lattices</td></tr>
+      <tr><td>FIPS 204</td><td>ML-DSA (Dilithium)</td><td>Signatures</td><td>Module lattices</td></tr>
+      <tr><td>FIPS 205</td><td>SLH-DSA (SPHINCS+)</td><td>Signatures</td><td>Hash functions</td></tr>
+    </table>
+    <p style="margin-top:1rem">Also in play: LMS/XMSS for stateful hash-based signatures, and Classic McEliece for specific KEM use cases.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Migration strategy</div>
+    <h2>Hybrid cryptography</h2>
+    <p class="big">Combine a classical algorithm with a PQC algorithm — secure as long as <span class="accent">at least one</span> holds.</p>
+    <ul style="margin-top:1.2rem">
+      <li><strong>SSH:</strong> <code>sntrup761x25519-sha512</code> — NTRU Prime + X25519</li>
+      <li><strong>TLS:</strong> X25519 + ML-KEM-768</li>
+      <li>Protects against both a flaw in a new PQC algorithm and a quantum break of the classical one.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">On Linux — 1</div>
+    <h2>SSH: the first practical step</h2>
+    <p>OpenSSH 9.0+ supports hybrid key exchange, and it is the default in recent releases.</p>
+    <pre><code># What does your server support?
+ssh -Q kex | grep -i -E "sntrup|mlkem|kem"
+
+# Force a hybrid key exchange
+ssh -o KexAlgorithms=sntrup761x25519-sha512@openssh.com user@server</code></pre>
+    <p style="margin-top:1rem">Key exchange is the practical first step — PQC signatures for SSH authentication are still being deployed.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">On Linux — 2</div>
+    <h2>TLS and OpenSSL</h2>
+    <p>OpenSSL 3.5+ includes ML-KEM, ML-DSA, and SLH-DSA. For older versions, use the Open Quantum Safe <code>oqs-provider</code>.</p>
+    <pre><code>openssl list -kem-algorithms | grep -i ml-kem
+openssl list -signature-algorithms | grep -i ml-dsa</code></pre>
+    <p style="margin-top:1rem">Configure nginx, Apache, or HAProxy to prefer a hybrid group such as <code>X25519MLKEM768</code>, then test with a supporting client.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">On Linux — 3</div>
+    <h2>Everything else: inventory first</h2>
+    <ul>
+      <li><strong>VPNs:</strong> WireGuard is not PQC yet; strongSwan supports ML-KEM via the OQS plugin.</li>
+      <li><strong>Certificates:</strong> PQC keys and signatures are larger — test DNS, handshake, and size limits.</li>
+      <li><strong>Inventory:</strong> TLS certs, SSH host keys, VPN endpoints, code signing, and long-lived backups.</li>
+      <li>Prioritize externally reachable services and long-lived secrets.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Roadmap</div>
+    <h2>Migration in three phases</h2>
+    <div class="grid">
+      <div class="card"><h3>Now</h3><p>Inventory crypto usage. Enable hybrid SSH key exchange. Track OpenSSL and distro support.</p></div>
+      <div class="card"><h3>Next</h3><p>Hybrid TLS on public services. Test PQC certificates in staging. Update libraries.</p></div>
+      <div class="card"><h3>Later</h3><p>Retire classical-only key exchange where possible. Rotate long-lived keys to PQC or hybrid.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Takeaways</div>
+    <h2>Key takeaways</h2>
+    <ul>
+      <li>Quantum computers threaten RSA and ECC — not AES or SHA-256.</li>
+      <li>Harvest-now-decrypt-later means the risk starts today.</li>
+      <li>NIST standards exist: ML-KEM, ML-DSA, SLH-DSA.</li>
+      <li>Start hybrid: SSH first, then TLS.</li>
+      <li>Inventory, test, then migrate — don't wait.</li>
+    </ul>
+    <p style="margin-top:1.5rem">Full notes and labs: <a href="https://github.com/BrUn3y/pqc-workshop">github.com/BrUn3y/pqc-workshop</a></p>
+  </section>
+
+</div>
+<div class="foot"><span>PQC Workshop — BrUn3y</span><span><span id="num">1</span> / 12 &nbsp;·&nbsp; <span class="hint">← → to navigate</span></span></div>
+<div class="progress" id="bar"></div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('num').textContent = i + 1;
+    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(i + 1);
+    if (e.key === 'ArrowLeft') show(i - 1);
+  });
+  document.addEventListener('click', () => show(i + 1));
+  show(0);
+</script>
+</body>
+</html>
