@@ -1,6 +1,6 @@
 # PQC Workshop
 
-Learn what post-quantum cryptography (PQC) protects, then verify hybrid SSH and TLS on Linux. The [slide deck](https://brun3y.github.io/pqc-workshop/) uses a Qiskit-inspired visual style; the workshop itself runs on classical hardware and does not use Qiskit or require a quantum computer.
+Learn what post-quantum cryptography (PQC) protects, then verify hybrid SSH and TLS on Linux. The [slide deck](https://brun3y.github.io/pqc-workshop/) adapts the Qiskit Foundations layout and uses [Qiskit Advocate Library illustrations](docs/assets/qiskit-advocate/README.md). This independent workshop runs on classical hardware and does not use Qiskit or require a quantum computer.
 
 | Track | What you can run |
 | --- | --- |
