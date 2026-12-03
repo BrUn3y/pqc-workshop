@@ -21,7 +21,9 @@ curl -fsSL --retry 3 --connect-timeout 15 --max-time 180 \
 printf '%s  %s\n' "$sha256" "$archive" | sha256sum -c >&2
 tar xzf "$archive"
 cd "openssl-$version"
-./Configure --prefix="$prefix" --openssldir="$prefix/ssl" no-shared no-tests >&2
-make -s -j 4 build_sw >&2
-make -s install_sw >&2
+if ! (./Configure --prefix="$prefix" --openssldir="$prefix/ssl" no-shared no-tests &&
+      make -s -j 4 build_sw && make -s install_sw install_ssldirs) > "$work/build.log" 2>&1; then
+  tail -n 60 "$work/build.log" >&2
+  exit 1
+fi
 printf '%s\n' "$prefix/bin/openssl"
