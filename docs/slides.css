@@ -76,6 +76,9 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .terminal pre { margin: 0; padding: 1.2rem; color: var(--paper); background: var(--ink); white-space: pre-wrap; font: clamp(.78rem, 1.22vw, 1.08rem)/1.45 var(--mono); }
 .terminal strong { color: #ff7eb6; font-weight: 500; }
 .links { display: flex; flex-wrap: wrap; gap: .65rem 1.3rem; margin-top: 1.3rem; }
+.qr-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.65rem, 1.5vw, 1.5rem); }
+.qr-link { display: grid; justify-items: center; justify-self: center; align-content: start; gap: .65rem; width: 100%; max-width: 19rem; text-align: center; font-weight: 600; }
+.qr-link img { display: block; width: 100%; max-height: 32vh; height: auto; object-fit: contain; }
 .controls { display: flex; align-items: center; gap: .35rem; padding: .45rem .7rem; color: white; background: #1a1a1a; }
 .controls button { min-width: 2.2rem; min-height: 2.2rem; padding: .35rem .45rem; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 .controls button:hover:not(:disabled) { background: #393939; }
@@ -87,6 +90,8 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 @media (max-width: 53rem) {
   .split { grid-template-columns: minmax(0, 1fr); gap: 1.65rem; }
   .hero-art { max-width: min(100%, 30rem); max-height: 24vh; object-position: left center; }
+  .qr-link { max-width: 12rem; }
+  .qr-set { max-width: 25rem; }
   .section-number { bottom: 10vh; }
 }
 

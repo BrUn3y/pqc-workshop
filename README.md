@@ -42,6 +42,8 @@ bash labs/03-inventory/run.sh
 
 Open the [notebook](https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb) and run the cells top to bottom on a **CPU runtime**. It uses the same KEM, TLS and inventory scripts as the Ubuntu track. If system OpenSSL lacks the required features, the notebook builds a pinned, checksum-verified OpenSSL release in a temporary directory. It neither replaces system OpenSSL nor exposes a port outside the runtime. Colab is an ephemeral notebook environment, not a persistent Ubuntu Server or an SSH host; use the Ubuntu track for that.
 
+To keep your own editable notebook, sign in to Google and choose **File → Save a copy in Drive**. Your copy does not change the original in the workshop repository. The presentation has a notebook QR code on the lab-environment slide and both the notebook and presentation QR codes on the final slide.
+
 ## Migration checklist
 
 - Inventory first. Prioritize externally reachable services and workloads with long confidentiality requirements.

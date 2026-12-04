@@ -111,14 +111,20 @@
 
     <section class="slide" id="tracks" aria-labelledby="tracks-title" hidden>
       <div class="topline"><p class="eyebrow">03 · Run the workshop</p></div>
-      <div class="content">
-        <h2 id="tracks-title">Choose your lab environment</h2>
-        <div class="tracks">
-          <article class="item"><h3><a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu Server 26.04 LTS ↗</a></h3><p class="detail">Hybrid SSH, ML-KEM, hybrid TLS and inventory.</p></article>
-          <article class="item"><h3><a href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">Google Colab ↗</a></h3><p class="detail">ML-KEM, hybrid TLS and inventory on a CPU runtime. No SSH server.</p></article>
+      <div class="content split">
+        <div>
+          <h2 id="tracks-title">Choose your lab environment</h2>
+          <div class="tracks">
+            <article class="item"><h3><a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu Server 26.04 LTS ↗</a></h3><p class="detail">Hybrid SSH, ML-KEM, hybrid TLS and inventory.</p></article>
+            <article class="item"><h3>Google Colab</h3><p class="detail">ML-KEM, hybrid TLS and inventory on a CPU runtime. No SSH server.</p></article>
+          </div>
         </div>
+        <a class="qr-link" href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">
+          <img src="assets/qr/colab.svg" alt="" width="300" height="300">
+          <span>Open in Colab ↗</span>
+        </a>
       </div>
-      <div class="footer"><span>Temporary lab services listen only on localhost.</span></div>
+      <div class="footer"><span>In Colab, choose File → Save a copy in Drive to keep an editable copy.</span></div>
     </section>
 
     <section class="slide soft" id="ssh" aria-labelledby="ssh-title" hidden>
@@ -178,15 +184,26 @@ Negotiated TLS1.3 group: <strong>X25519MLKEM768</strong></code></pre>
       <div class="footer"><span>Local capabilities do not prove service policy or what a connection negotiates.</span></div>
     </section>
 
-    <section class="slide dark statement" id="takeaways" aria-labelledby="takeaways-title" hidden>
-      <div class="topline"><p class="eyebrow">Takeaway</p></div>
-      <div class="content">
-        <h2 id="takeaways-title">Verify what your peers <span class="accent">negotiate.</span></h2>
-        <p class="lede">An installed algorithm isn’t proof of protection. Check the key exchange and how the peers authenticate.</p>
-        <div class="links">
-          <a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu guide ↗</a>
-          <a href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">Open in Colab ↗</a>
-          <a href="https://github.com/BrUn3y/pqc-workshop#references">References ↗</a>
+    <section class="slide dark" id="takeaways" aria-labelledby="takeaways-title" hidden>
+      <div class="topline"><p class="eyebrow">Take the workshop with you</p></div>
+      <div class="content split terminal-split">
+        <div>
+          <h2 id="takeaways-title">Verify what your peers <span class="accent">negotiate.</span></h2>
+          <p class="lede">An installed algorithm isn’t proof of protection. Check the key exchange and how the peers authenticate.</p>
+          <div class="links">
+            <a href="https://github.com/BrUn3y/pqc-workshop#ubuntu-server-track">Ubuntu guide ↗</a>
+            <a href="https://github.com/BrUn3y/pqc-workshop#references">References ↗</a>
+          </div>
+        </div>
+        <div class="qr-set" role="group" aria-label="Workshop QR codes">
+          <a class="qr-link" href="https://colab.research.google.com/github/BrUn3y/pqc-workshop/blob/main/notebooks/pqc-workshop.ipynb">
+            <img src="assets/qr/colab.svg" alt="" width="300" height="300">
+            <span>Colab notebook ↗</span>
+          </a>
+          <a class="qr-link" href="https://brun3y.github.io/pqc-workshop/">
+            <img src="assets/qr/presentation.svg" alt="" width="300" height="300">
+            <span>Presentation ↗</span>
+          </a>
         </div>
       </div>
       <div class="footer"><span>PQC Workshop</span><a href="https://github.com/BrUn3y/pqc-workshop/tree/main/docs/assets/qiskit-advocate">Illustration credits ↗</a></div>
